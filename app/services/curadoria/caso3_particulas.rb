@@ -28,21 +28,11 @@ module Curadoria
     end
 
     def cluster_records(records, all_names)
-      groups = []
-
-      records.each do |record|
-        group = groups.find do |existing|
-          equivalent?(record.name, existing.first.name, context: all_names)
-        end
-
-        if group
-          group << record
-        else
-          groups << [record]
-        end
-      end
-
-      groups
+      RecordClusterer.new(
+        records: records,
+        all_names: all_names,
+        equivalence_checker: method(:equivalent?)
+      ).call
     end
 
     def select_canonical_with_particles(names, context)
