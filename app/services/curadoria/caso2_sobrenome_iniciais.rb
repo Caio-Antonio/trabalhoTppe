@@ -44,33 +44,53 @@ module Curadoria
 
     def author_signature(name)
       tokens = tokenize(name)
-      surname, initials, particles = extract_name_parts(tokens)
+      surname, initials, = extract_name_parts(tokens)
       [fold_for_comparison(surname), initials.sort.join].join("|")
     end
 
     def extract_name_parts(tokens)
       if grouped_initials_surname_format?(tokens)
-        surname = tokens.last
-        initials = tokens.first.gsub(".", "").chars.map(&:downcase)
-        particles = []
+        parts_from_grouped_initials_surname(tokens)
       elsif inverted_full_name_format?(tokens)
-        surname = tokens.first
-        initials = tokens[1..].reject { |token| particle?(token) }.map { |token| token[0].downcase }
-        particles = tokens.select { |token| particle?(token) }.map(&:downcase)
+        parts_from_inverted_full_name(tokens)
       elsif abbreviated_surname_first?(tokens)
-        surname = tokens.first
-        initials = tokens[1..].flat_map { |token| initials_from_token(token) }
-        particles = []
+        parts_from_abbreviated_surname_first(tokens)
       elsif abbreviated_surname_last?(tokens)
-        surname = tokens.last
-        initials = tokens[0...-1].flat_map { |token| initials_from_token(token) }
-        particles = []
+        parts_from_abbreviated_surname_last(tokens)
       else
-        surname = surname_from_full_name(tokens)
-        initials = initials_from_tokens(tokens[0...-1])
-        particles = tokens[0...-1].select { |token| particle?(token) }.map(&:downcase)
+        parts_from_natural_full_name(tokens)
       end
+    end
 
+    def parts_from_grouped_initials_surname(tokens)
+      surname = tokens.last
+      initials = tokens.first.gsub(".", "").chars.map(&:downcase)
+      [surname, initials, []]
+    end
+
+    def parts_from_inverted_full_name(tokens)
+      surname = tokens.first
+      initials = tokens[1..].reject { |token| particle?(token) }.map { |token| token[0].downcase }
+      particles = tokens.select { |token| particle?(token) }.map(&:downcase)
+      [surname, initials, particles]
+    end
+
+    def parts_from_abbreviated_surname_first(tokens)
+      surname = tokens.first
+      initials = tokens[1..].flat_map { |token| initials_from_token(token) }
+      [surname, initials, []]
+    end
+
+    def parts_from_abbreviated_surname_last(tokens)
+      surname = tokens.last
+      initials = tokens[0...-1].flat_map { |token| initials_from_token(token) }
+      [surname, initials, []]
+    end
+
+    def parts_from_natural_full_name(tokens)
+      surname = surname_from_full_name(tokens)
+      initials = initials_from_tokens(tokens[0...-1])
+      particles = tokens[0...-1].select { |token| particle?(token) }.map(&:downcase)
       [surname, initials, particles]
     end
 
@@ -116,6 +136,5 @@ module Curadoria
         tokens.last.gsub(".", "").length > 1 &&
         tokens[0...-1].all? { |token| token.gsub(".", "").length == 1 }
     end
-
   end
 end
